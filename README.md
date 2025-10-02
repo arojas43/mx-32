@@ -1,27 +1,30 @@
 # MX-32
 
-Sistema de extracción y visualización de datos para México (estados y municipios).
+Sistema completo de extracción y visualización de datos para México (estados y municipios).
 
 ## Descripción
 
-MX-32 es una aplicación web que permite extraer, procesar y visualizar datos de los 32 estados de México. El sistema incluye un backend Python con API, una base de datos PocketBase y un frontend web.
+MX-32 es una aplicación web moderna que permite extraer, procesar y visualizar datos de los 32 estados de México. El sistema incluye un frontend React/Next.js, un backend Python con API, una base de datos PocketBase y un proceso ETL automatizado.
 
 ## Características
 
-- **Backend Python**: API REST para procesamiento de datos
+- **Frontend Next.js**: Aplicación web moderna con React, TypeScript y Tailwind CSS
+- **Backend Python**: API REST para procesamiento de datos con Flask
 - **Base de datos**: PocketBase para almacenamiento de datos
-- **Frontend**: Interfaz web con Flask
-- **ETL**: Proceso de extracción, transformación y carga de datos
+- **ETL**: Proceso automatizado de extracción, transformación y carga de datos
 - **API de datos**: Integración con APIs externas de México
+- **Interfaz moderna**: Dashboard interactivo con mapas y visualizaciones
 
 ## Estructura del Proyecto
 
 ```
 mx-32/
-├── frontend_server.py          # Servidor web Flask
-├── frontend_example.html       # Ejemplo de interfaz
-├── templates/
-│   └── index.html             # Plantilla principal
+├── src/                       # Frontend Next.js/React
+│   ├── app/                   # Páginas de la aplicación
+│   ├── components/            # Componentes React
+│   ├── lib/                   # Utilidades y configuración
+│   └── types/                 # Tipos TypeScript
+├── public/                    # Archivos estáticos
 ├── worker_python/             # Backend Python
 │   ├── main_worker.py         # Worker principal
 │   ├── api_server.py          # Servidor API
@@ -32,64 +35,90 @@ mx-32/
 ├── pb_data/                   # Datos de PocketBase
 ├── pb_migrations/             # Migraciones de base de datos
 ├── pb_public/                 # Archivos públicos
+├── frontend_server.py         # Servidor Flask (legacy)
+├── templates/                 # Plantillas Flask (legacy)
+├── package.json               # Dependencias Node.js
+├── requirements.txt           # Dependencias Python
 └── setup_collections.sh       # Script de configuración
 ```
 
 ## Requisitos
 
+### Backend
 - Python 3.10+
 - PocketBase
 - Flask
 - requests
 - python-dotenv
+- pocketbase-sdk
+
+### Frontend
+- Node.js 18+
+- Next.js 15+
+- React 19+
+- TypeScript
+- Tailwind CSS
 
 ## Instalación
 
-1. Clona el repositorio:
+1. **Clona el repositorio:**
 ```bash
-git clone <url-del-repositorio>
+git clone https://github.com/arojas43/mx-32.git
 cd mx-32
 ```
 
-2. Configura el entorno virtual:
+2. **Configura el Backend (Python):**
 ```bash
 cd worker_python
 python -m venv venv
 source venv/bin/activate  # En Linux/Mac
 # o
 venv\Scripts\activate     # En Windows
+
+pip install -r ../requirements.txt
 ```
 
-3. Instala las dependencias:
+3. **Configura el Frontend (Node.js):**
 ```bash
-pip install -r requirements.txt
+npm install
+# o
+yarn install
 ```
 
-4. Configura PocketBase y ejecuta las migraciones:
+4. **Configura PocketBase:**
 ```bash
 ./setup_collections.sh
 ```
 
 ## Uso
 
-1. Inicia PocketBase:
+1. **Inicia PocketBase:**
 ```bash
 ./pocketbase serve
 ```
 
-2. Ejecuta el worker de extracción:
+2. **Ejecuta el worker de extracción:**
 ```bash
 cd worker_python
+source venv/bin/activate  # Activa el entorno virtual
 python main_worker.py
 ```
 
-3. Inicia el servidor API:
+3. **Inicia el servidor API:**
 ```bash
 cd worker_python
+source venv/bin/activate  # Activa el entorno virtual
 python api_server.py
 ```
 
-4. Inicia el frontend:
+4. **Inicia el Frontend Next.js:**
+```bash
+npm run dev
+# o
+yarn dev
+```
+
+5. **Frontend Legacy (Flask) - Opcional:**
 ```bash
 python frontend_server.py
 ```
