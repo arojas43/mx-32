@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escenario de Pruebas de APIs</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f0f2f5; }
+        .container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { border: 1px solid #ddd; padding: 20px; border-radius: 8px; background-color: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .api-item { background: #f9f9f9; padding: 15px; margin: 10px 0; border-radius: 4px; border: 1px solid #eee; }
+        .loading { text-align: center; padding: 20px; color: #666; }
+        select, button { padding: 10px; margin: 5px; border-radius: 4px; border: 1px solid #ccc; }
+        button { background-color: #007bff; color: white; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        #detailsContainer, #query-info { white-space: pre-wrap; background-color: #282c34; color: #fff; padding: 20px; border-radius: 8px; margin-top: 20px; }
+        code { background-color: #333; padding: 2px 5px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div>
+            <h1>🇲🇽 Escenario de Pruebas de APIs</h1>
+            
+            <div class="card">
+                <h2>Controles</h2>
+                <select id="estadoSelect" onchange="cargarDatosEstado()"></select>
+                <select id="tipoApiSelect" onchange="filtrarPorTipo()"></select>
+            </div>
+
+            <div class="card">
+                <h2>APIs del Estado</h2>
+                <div id="datosContainer">
+                    <div class="loading">Selecciona un estado para ver los datos</div>
+                </div>
+            </div>
+        </div>
+        <div>
+            <div class="card">
+                <h2>Detalles de API</h2>
+                <div id="detailsContainer">
+                    <div class="loading">Selecciona una API para ver sus detalles</div>
+                </div>
+            </div>
+            <div class="card">
+                <h2>Cómo Consultar la API</h2>
+                <div id="query-info">
+                    <p>La URL base de la API es: <code>http://192.168.1.20:8090/api</code></p>
+                    <h4>Listar Colecciones</h4>
+                    <p>Para obtener la lista de todas las colecciones disponibles:</p>
+                    <code>/api/collections</code>
+                    <h4>Listar Registros de una Colección</h4>
+                    <p>Para obtener los registros de la colección 'estados':</p>
+                    <code>/api/collections/estados/records</code>
+                    <h4>Filtrar Registros</h4>
+                    <p>Para filtrar los registros de 'api_data' por el ID de un estado:</p>
+                    <code>/api/collections/api_data/records?filter=estado_id='ID_DEL_ESTADO'</code>
+                    <h4>Ordenar Registros</h4>
+                    <p>Para ordenar los registros de 'api_data' por fecha de actualización (descendente):</p>
+                    <code>/api/collections/api_data/records?sort=-last_updated</code>
+                    <h4>Paginación</h4>
+                    <p>Para obtener la segunda página de resultados, con 10 registros por página:</p>
+                    <code>/api/collections/api_data/records?page=2&perPage=10</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://192.168.1.20:8090/api';
+        let allItems = [];
+
+        async function cargarEstados() {
+            try {
+                const response = await fetch(`${API_BASE}/collections/estados/records`);
+                const data = await response.json();
+                
+                const select = document.getElementById('estadoSelect');
+                select.innerHTML = '<option value="">Selecciona un estado</option>';
+                
+                data.items.forEach(estado => {
+                    const option = document.createElement('option');
+                    option.value = estado.id;
+                    option.textContent = `${estado.nombre}`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error cargando estados:', error);
+            }
+        }
+
+        async function cargarDatosEstado() {
+            const estadoId = document.getElementById('estadoSelect').value;
+            document.getElementById('query-info').querySelector("code:nth-of-type(3)").textContent = `/api/collections/api_data/records?filter=estado_id='${estadoId}'`;
+            if (!estadoId) {
+                allItems = [];
+                document.getElementById('datosContainer').innerHTML = '<div class="loading">Selecciona un estado</div>';
+                document.getElementById('tipoApiSelect').innerHTML = '';
+                document.getElementById('detailsContainer').innerHTML = '<div class="loading">Selecciona una API</div>';
+                return;
+            }
+
+            const container = document.getElementById('datosContainer');
+            container.innerHTML = '<div class="loading">Cargando datos...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/collections/api_data/records?filter=estado_id='${estadoId}'&perPage=200`);
+                const data = await response.json();
+                allItems = data.items;
+                
+                populateTipoApiFilter(allItems);
+                displayItems(allItems);
+
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                container.innerHTML = '<p>Error al cargar los datos</p>';
+            }
+        }
+
+        function populateTipoApiFilter(items) {
+            const tipoApiSelect = document.getElementById('tipoApiSelect');
+            const tipos = [...new Set(items.map(item => item.api_name.split('_')[0]))];
+            
+            tipoApiSelect.innerHTML = '<option value="">Todos los tipos</option>';
+            tipos.forEach(tipo => {
+                const option = document.createElement('option');
+                option.value = tipo;
+                option.textContent = tipo.toUpperCase();
+                tipoApiSelect.appendChild(option);
+            });
+        }
+
+        function filtrarPorTipo() {
+            const tipoSeleccionado = document.getElementById('tipoApiSelect').value;
+            if (!tipoSeleccionado) {
+                displayItems(allItems);
+                return;
+            }
+            const filteredItems = allItems.filter(item => item.api_name.startsWith(tipoSeleccionado));
+            displayItems(filteredItems);
+        }
+
+        function displayItems(items) {
+            const container = document.getElementById('datosContainer');
+            if (items.length === 0) {
+                container.innerHTML = '<p>No hay datos disponibles para esta selección</p>';
+                return;
+            }
+
+            let html = `<h3>${items.length} APIs disponibles:</h3>`;
+            items.forEach(item => {
+                html += `
+                    <div class="api-item">
+                        <strong>${item.api_name}</strong><br>
+                        <small>Actualizado: ${new Date(item.last_updated).toLocaleString()}</small><br>
+                        <small>Estado: ${item.status}</small>
+                        <button onclick="verDetalles('${item.id}')">Ver Procesados</button>
+                        <button onclick="verDatosCrudos('${item.id}')">Ver Crudos</button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        async function verDetalles(recordId) {
+            const detailsContainer = document.getElementById('detailsContainer');
+            detailsContainer.innerHTML = '<div class="loading">Cargando...</div>';
+            try {
+                const response = await fetch(`${API_BASE}/collections/api_data/records/${recordId}`);
+                const data = await response.json();
+                
+                detailsContainer.innerHTML = `<h3>${data.api_name} - Procesados</h3><pre>${JSON.stringify(data.processed_data, null, 2)}</pre>`;
+            } catch (error) {
+                console.error('Error cargando detalles:', error);
+                detailsContainer.innerHTML = '<p>Error al cargar detalles.</p>';
+            }
+        }
+        
+        async function verDatosCrudos(recordId) {
+            const detailsContainer = document.getElementById('detailsContainer');
+            detailsContainer.innerHTML = '<div class="loading">Cargando...</div>';
+            try {
+                const response = await fetch(`${API_BASE}/collections/api_data/records/${recordId}`);
+                const data = await response.json();
+                
+                detailsContainer.innerHTML = `<h3>${data.api_name} - Crudos</h3><pre>${JSON.stringify(data.raw_data, null, 2)}</pre>`;
+            } catch (error) {
+                console.error('Error cargando datos crudos:', error);
+                detailsContainer.innerHTML = '<p>Error al cargar datos crudos.</p>';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', cargarEstados);
+    </script>
+</body>
+</html>
